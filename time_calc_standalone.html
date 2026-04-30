@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Time Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',system-ui,sans-serif;background:#f5f4f0;color:#1a1a18;min-height:100vh;display:flex;justify-content:center;padding:2.5rem 1rem}
+.wrap{width:100%;max-width:640px}
+.header{margin-bottom:1.5rem}
+.header h1{font-family:'DM Sans',system-ui,sans-serif;font-size:28px;font-weight:500;color:#1a1a18}
+.header p{font-size:13px;color:#5f5e5a;margin-top:5px;font-family:'DM Sans',system-ui,sans-serif}
+.rows{display:flex;flex-direction:column;gap:10px;margin-bottom:1rem}
+.row{display:flex;align-items:center;gap:8px;background:#ffffff;border:0.5px solid rgba(26,26,24,.15);border-radius:12px;padding:10px 14px}
+.row-num{width:22px;font-size:13px;color:#888780;flex-shrink:0;text-align:right;font-family:'DM Serif Text',Georgia,serif}
+.field{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}
+.field label{font-size:11px;color:#5f5e5a;letter-spacing:.07em;font-family:'DM Sans',system-ui,sans-serif}
+.field input{width:100%;text-align:center;font-size:20px;font-weight:500;border:none;background:transparent;color:#1a1a18;outline:none;padding:0;font-family:'DM Sans',system-ui,sans-serif}
+.field input::placeholder{color:#b4b2a9;font-size:18px}
+.field input::-webkit-outer-spin-button,.field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.field input[type=number]{-moz-appearance:textfield}
+.divider{font-size:22px;color:#b4b2a9;align-self:flex-end;padding-bottom:2px;margin:0 2px;font-family:'DM Sans',system-ui,sans-serif}
+.remove-btn{background:none;border:none;cursor:pointer;color:#b4b2a9;font-size:18px;padding:4px;border-radius:6px;line-height:1;flex-shrink:0;transition:color .15s;font-family:sans-serif}
+.remove-btn:hover{color:#e24b4a}
+.actions{display:flex;gap:10px;margin-bottom:1.5rem;flex-wrap:wrap}
+.btn{padding:9px 20px;border-radius:8px;border:0.5px solid rgba(26,26,24,.3);background:transparent;color:#1a1a18;font-size:14px;cursor:pointer;font-family:'DM Sans',system-ui,sans-serif;transition:background .15s}
+.btn:hover{background:#e8e6e0}
+.btn.primary{background:#1a1a18;color:#f5f4f0;border-color:transparent}
+.btn.primary:hover{background:#2c2c2a}
+.result-box{background:#e8e6e0;border-radius:12px;padding:1.25rem 1.5rem;display:flex;flex-direction:column;gap:14px}
+.result-main{font-size:36px;font-weight:500;letter-spacing:-.01em;font-family:'DM Sans',system-ui,sans-serif;color:#1a1a18}
+.result-breakdown{display:flex;gap:20px;flex-wrap:wrap}
+.chip{display:flex;flex-direction:column;gap:2px}
+.chip span:first-child{font-size:11px;color:#5f5e5a;letter-spacing:.07em;font-family:'DM Sans',system-ui,sans-serif}
+.chip span:last-child{font-size:16px;font-weight:500;font-family:'DM Sans',system-ui,sans-serif;color:#1a1a18}
+.empty{font-size:14px;color:#888780;font-family:'DM Sans',system-ui,sans-serif}
+@media(max-width:480px){
+  .field input{font-size:16px}
+  .result-main{font-size:28px}
+  .btn{padding:8px 14px;font-size:13px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>Time calculator</h1>
+    <p>Enter hours, minutes, and seconds for each row. Add as many as you need.</p>
+  </div>
+
+  <div class="rows" id="rows"></div>
+
+  <div class="actions">
+    <button class="btn" onclick="addRow()">+ Add row</button>
+    <button class="btn" onclick="clearAll()">Clear all</button>
+    <button class="btn primary" onclick="calculate()">Calculate total</button>
+  </div>
+
+  <div class="result-box">
+    <div class="result-main" id="result-main"><span class="empty">Enter times above and press calculate</span></div>
+    <div class="result-breakdown" id="result-breakdown"></div>
+  </div>
+</div>
+
+<script>
+let rowCount=0;
+
+function addRow(){
+  rowCount++;
+  const id=rowCount;
+  const div=document.createElement('div');
+  div.className='row';
+  div.id='row-'+id;
+  div.innerHTML=`
+    <span class="row-num">${id}</span>
+    <div class="field"><label>HOURS</label><input type="number" min="0" placeholder="0" id="h${id}" onkeydown="handleKey(event)" /></div>
+    <span class="divider">:</span>
+    <div class="field"><label>MINUTES</label><input type="number" min="0" max="59" placeholder="00" id="m${id}" onkeydown="handleKey(event)" /></div>
+    <span class="divider">:</span>
+    <div class="field"><label>SECONDS</label><input type="number" min="0" max="59" placeholder="00" id="s${id}" onkeydown="handleKey(event)" /></div>
+    <button class="remove-btn" onclick="removeRow(${id})" title="Remove">&#x2715;</button>
+  `;
+  document.getElementById('rows').appendChild(div);
+  div.querySelector('input').focus();
+  updateRowNums();
+}
+
+function removeRow(id){
+  const el=document.getElementById('row-'+id);
+  if(el) el.remove();
+  updateRowNums();
+  calculate();
+}
+
+function updateRowNums(){
+  document.querySelectorAll('.row').forEach((r,i)=>{
+    const n=r.querySelector('.row-num');
+    if(n) n.textContent=i+1;
+  });
+}
+
+function clearAll(){
+  document.getElementById('rows').innerHTML='';
+  rowCount=0;
+  document.getElementById('result-main').innerHTML='<span class="empty">Enter times above and press calculate</span>';
+  document.getElementById('result-breakdown').innerHTML='';
+  addRow();
+}
+
+function handleKey(e){ if(e.key==='Enter') calculate(); }
+
+function val(id){ const el=document.getElementById(id); return el?(parseInt(el.value)||0):0; }
+
+function calculate(){
+  const rows=document.querySelectorAll('.row');
+  if(!rows.length){
+    document.getElementById('result-main').innerHTML='<span class="empty">No rows to calculate</span>';
+    document.getElementById('result-breakdown').innerHTML='';
+    return;
+  }
+  let totalSec=0;
+  rows.forEach(r=>{
+    const rid=r.id.replace('row-','');
+    totalSec+=val('h'+rid)*3600+val('m'+rid)*60+val('s'+rid);
+  });
+  const H=Math.floor(totalSec/3600);
+  const M=Math.floor((totalSec%3600)/60);
+  const S=totalSec%60;
+  const pad=n=>String(n).padStart(2,'0');
+  document.getElementById('result-main').textContent=`${H}:${pad(M)}:${pad(S)}`;
+  let b='';
+  if(H) b+=`<div class="chip"><span>HOURS</span><span>${H}h</span></div>`;
+  if(M) b+=`<div class="chip"><span>MINUTES</span><span>${M}m</span></div>`;
+  if(S) b+=`<div class="chip"><span>SECONDS</span><span>${S}s</span></div>`;
+  if(!totalSec) b='<span class="empty">Total is zero</span>';
+  document.getElementById('result-breakdown').innerHTML=b;
+}
+
+addRow(); addRow(); addRow();
+</script>
+</body>
+</html>
